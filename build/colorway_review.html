@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;font:10px sans-serif}.row{display:flex;gap:3px;margin:2px;align-items:center}.c{width:120px;height:120px;position:relative;flex:none}.c img{position:absolute;inset:4px;width:112px;height:112px;object-fit:contain}.c b{position:absolute;left:2px;top:1px;font-weight:400;color:#888;font-size:9px;z-index:1}.sep{width:10px}</style></head><body>
+<!-- Review: each design's colourways (grey), then the colourway the page prints on each garment colour.
+     Serve the project folder and open build/colorway_review.html?school=colfax -->
+<div id="out"></div>
+<script src="../app/data/catalog.js"></script><script src="../app/colorways.js"></script>
+<script>
+const C=BRUCE_CATALOG, sid=new URLSearchParams(location.search).get('school'), s=C.schools.find(x=>x.id===sid);
+const G=[['white','#F7F7F5'],['heather','#C9CDD2'],['black','#1E1F23'],['team',s.colors[0].hex],['team2',s.colors[1].hex]];
+const cell=(bg,src,label)=>`<div class="c" style="background:${bg}"><b>${label}</b><img src="../app/${src}"></div>`;
+let html='';
+for(const t of C.templates){ const a=t.art[sid]; if(!a) continue;
+  html+=`<div class="row">`+a.variants.map((v,i)=>cell('#efefef',v.sm,t.id+' '+(i?'alt '+(i+1):'MAIN'))).join('')+`<div class="sep"></div>`+
+    G.map(([id,hex])=>{const i=Colorways.pick(a.variants,hex); return cell(hex,a.variants[i].sm,id+' → '+(i+1));}).join('')+`</div>`;}
+document.getElementById('out').innerHTML=html; Promise.all([...document.images].map(i=>i.decode().catch(()=>{}))).then(()=>document.title='done');
+</script></body></html>

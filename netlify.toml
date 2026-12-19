@@ -1,0 +1,8 @@
+# Netlify: the site is the app/ folder; nothing to build.
+[build]
+  publish = "app"
+
+[[headers]]
+  for = "/downloads/*"
+  [headers.values]
+    Content-Disposition = "attachment"

@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bruce Quick Look</title>
+<meta name="claude:search" content="An interactive three-step demo of Bruce, software that creates custom team apparel artwork. Pick one of three example schools from bold mascot cards, browse a gallery of designs made for that team, then see the chosen design printed on a T-shirt and sweatshirt in a few colours and download its vector file. Clean, white and minimal, with big condensed sports lettering.">
+<link rel="icon" href="img/logo.webp">
+<link rel="preload" href="fonts/barlow-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:IN;src:url(fonts/inter-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:IN;src:url(fonts/inter-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:BC;src:url(fonts/barlow-condensed-latin-800-normal.woff2) format('woff2');font-weight:800;font-display:swap}
+/* Bruce brand: always light */
+:root{color-scheme:light;--blue:#00b2ff;--blue-d:#0091d6;--ink:#121418;--mute:#646b77;--soft:#9aa0aa;--line:rgba(18,20,24,.09);
+  --ease:cubic-bezier(.2,.75,.15,1);--tile:#efefef;--p:#204eb1;--s:#f5c21b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:#fff;color:var(--ink);font:400 16px/1.5 IN,system-ui,-apple-system,'Segoe UI',sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+img{display:block;max-width:100%}
+.display{font:800 1em/0.92 BC,'Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.005em}
+.screen[hidden]{display:none!important}
+
+/* ================= SCREEN 1 · choose a team ================= */
+#s1{position:fixed;inset:0;z-index:20;overflow-y:auto;background:radial-gradient(1200px 600px at 50% -10%,#f3f6fa,#fff 70%);
+  display:flex;flex-direction:column;padding:max(22px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom))}
+.s1in{margin:auto;width:100%;max-width:1120px;text-align:center;padding:40px 0}
+#s1 h1{font-size:clamp(46px,6vw,84px);margin:0 auto 46px;max-width:18ch}
+#s1 .note1{margin:38px auto 0;color:var(--soft);font-size:14px;line-height:1.5;max-width:44ch}
+#s1 .note1 b{display:block;color:var(--mute);font-weight:600;font-size:15px}
+#teams{display:grid;grid-template-columns:repeat(3,minmax(0,330px));justify-content:center;gap:28px}
+.team{--p:#000;--s:#000;position:relative;display:flex;flex-direction:column;text-align:left;border-radius:28px;background:#fff;overflow:hidden;
+  box-shadow:0 1px 2px rgba(16,24,40,.05),0 12px 32px rgba(16,24,40,.08);transition:transform .45s var(--ease),box-shadow .45s var(--ease)}
+.team .panel{position:relative;height:244px;display:grid;place-items:center;background:
+  radial-gradient(circle at 50% 118%,rgba(255,255,255,.22),transparent 62%),
+  linear-gradient(160deg,rgba(255,255,255,.12),transparent 55%),var(--p);overflow:hidden}
+/* varsity stripes in the school's colours */
+.sample{position:absolute;top:16px;left:16px;z-index:1;padding:5px 10px 5px 9px;border-radius:999px;background:rgba(255,255,255,.94);color:var(--ink);
+  font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;box-shadow:0 2px 8px rgba(0,0,0,.12);display:flex;align-items:center;gap:6px}
+.sample::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--p)}
+.team .tag{display:none}
+.team .panel::after{content:'';position:absolute;left:0;right:0;bottom:0;height:22px;
+  background:linear-gradient(var(--s) 0 7px,#fff 7px 12px,var(--s) 12px 22px)}
+.badge{position:relative;display:grid;place-items:center;border-radius:50%;background:#fff;
+  box-shadow:0 0 0 6px var(--s),0 14px 30px rgba(0,0,0,.28)}
+.team .badge{width:164px;height:164px;transition:transform .5s var(--ease)}
+.badge img{width:74%;height:74%;object-fit:contain}
+.team .txt{padding:22px 26px 26px;display:flex;flex-direction:column;gap:6px}
+.team .nm{font-size:46px;color:var(--ink)}
+.team .ms{font-weight:600;font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--p)}
+.dots{display:flex;gap:7px;margin-top:14px}
+.dots i{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
+.team .go{position:absolute;right:24px;bottom:26px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--p);color:#fff;
+  opacity:0;transform:translateX(-8px);transition:opacity .35s,transform .45s var(--ease)}
+.team .go svg{width:20px;height:20px}
+@media (hover:hover){
+  .team:hover{transform:translateY(-8px);box-shadow:0 2px 4px rgba(16,24,40,.05),0 26px 50px -10px color-mix(in srgb,var(--p) 40%,transparent)}
+  .team:hover .badge{transform:scale(1.06)}
+  .team:hover .go{opacity:1;transform:none}
+}
+.team:active{transform:translateY(-2px) scale(.99)}
+
+/* ================= SCREEN 2 · explore designs ================= */
+#s2{min-height:100vh;background:linear-gradient(color-mix(in srgb,var(--p) 7%,#fff),#fff 340px) no-repeat}
+.s2bar{position:sticky;top:0;z-index:10;padding:14px 32px;background:rgba(255,255,255,.82);backdrop-filter:saturate(1.6) blur(16px);-webkit-backdrop-filter:saturate(1.6) blur(16px);
+  transition:box-shadow .3s}
+.s2bar.stuck{box-shadow:0 1px 0 var(--line)}
+.tb{max-width:1400px;margin:0 auto;display:flex;align-items:center;gap:14px}
+.home{flex:none;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px 0 12px;border-radius:999px;font-weight:600;font-size:15px;
+  background:rgba(0,0,0,.05);transition:background .2s}
+.home:hover{background:rgba(0,0,0,.09)}
+.home svg{width:18px;height:18px}
+.tb .sep{width:1px;height:28px;background:var(--line);flex:none}
+#sbadge{width:46px;height:46px;flex:none;box-shadow:0 0 0 3px var(--s),0 5px 12px rgba(0,0,0,.16);transition:transform .35s var(--ease)}
+#sbadge:hover{transform:scale(1.07)}
+#sports{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:3px 0}
+#sports::-webkit-scrollbar{display:none}
+.pill{flex:none;height:40px;padding:0 18px;border-radius:999px;font-weight:600;font-size:15px;color:var(--ink);background:rgba(0,0,0,.045);transition:background .25s,color .25s,transform .2s}
+.pill:hover{background:rgba(0,0,0,.08)}
+.pill[aria-checked=true]{background:var(--p);color:#fff}
+#grid{max-width:1400px;margin:0 auto;padding:12px 32px 80px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px}
+.tile{position:relative;aspect-ratio:1;border-radius:20px;background:var(--tile);overflow:hidden;transition:transform .45s var(--ease),box-shadow .45s var(--ease)}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:transform .6s var(--ease)}
+@media (hover:hover){.tile:hover{transform:translateY(-4px);box-shadow:0 18px 36px -14px rgba(16,24,40,.28)}.tile:hover img{transform:scale(1.035)}}
+/* the last gallery card: a hint of how much more there is */
+.more{position:relative;aspect-ratio:1;border-radius:20px;overflow:hidden;text-decoration:none;color:var(--ink);background:linear-gradient(160deg,#fff,#f1f3f6);
+  box-shadow:inset 0 0 0 1px rgba(16,24,40,.07);display:flex;flex-direction:column;justify-content:flex-end;padding:22px 22px 24px;transition:transform .45s var(--ease),box-shadow .45s var(--ease)}
+.more .fan{position:absolute;left:0;right:0;top:0;height:64%;-webkit-mask:linear-gradient(#000 35%,transparent);mask:linear-gradient(#000 35%,transparent)}
+.more .fan img{position:absolute;top:10%;width:46%;aspect-ratio:1;border-radius:14px;box-shadow:0 10px 24px rgba(16,24,40,.16);opacity:.95;background:var(--tile);padding:4%}
+.more .fan img:nth-child(1){left:6%;transform:rotate(-9deg)}
+.more .fan img:nth-child(2){left:27%;top:4%;z-index:1;opacity:1}
+.more .fan img:nth-child(3){left:48%;transform:rotate(9deg)}
+.more b{position:relative;font:800 clamp(22px,2vw,28px)/.95 BC,'Arial Narrow',sans-serif;text-transform:uppercase}
+.more span{position:relative;font-size:14px;font-weight:600;color:var(--p);margin-top:5px}
+.more small{position:relative;font-size:12.5px;color:var(--mute);margin-top:8px;line-height:1.4}
+@media (hover:hover){.more:hover{transform:translateY(-4px);box-shadow:inset 0 0 0 1px rgba(16,24,40,.07),0 18px 36px -14px rgba(16,24,40,.25)}}
+.tile.recent{box-shadow:0 0 0 3px var(--p),0 18px 36px -14px rgba(16,24,40,.28)}
+
+/* ================= SCREEN 3 · see it on products ================= */
+#s3{position:fixed;inset:0;z-index:30;overflow-y:auto;background:radial-gradient(1100px 620px at 50% 46%,#f4f5f7,#fff 72%);
+  display:flex;flex-direction:column;padding:0 28px max(22px,env(safe-area-inset-bottom))}
+.s3top{display:flex;align-items:center;justify-content:space-between;gap:12px;height:76px;flex:none;padding-top:env(safe-area-inset-top)}
+#back{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px 0 12px;border-radius:999px;font-weight:600;font-size:15px;background:rgba(0,0,0,.045);transition:background .2s}
+#back:hover{background:rgba(0,0,0,.08)}
+#back svg{width:18px;height:18px}
+.try{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--mute)}
+.try a{color:var(--ink);font-weight:600;text-decoration:none;border-bottom:1.5px solid var(--blue);padding-bottom:1px}
+.try a:hover{color:var(--blue-d)}
+/* three equal cards: the artwork, then the T-shirt and sweatshirt it prints on */
+#s3{--cw:calc((min(100vw - 64px, 1240px) - 56px) / 3)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;width:min(100%,1240px);margin:0 auto;align-items:start;opacity:0;transition:opacity .45s ease}
+.cards.ready{opacity:1}
+.pc{margin:0;display:flex;flex-direction:column;align-items:center;gap:12px;min-width:0}
+.vis{position:relative;width:100%;height:max(300px,min(calc(var(--cw) * 1.06),calc(100vh - 330px)));border-radius:26px;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  background:linear-gradient(180deg,#f7f8fa,#eceef1);box-shadow:inset 0 0 0 1px rgba(16,24,40,.05);transition:background-color .45s ease}
+.pc[data-p=art] .vis{background:var(--ground,#ECEEF0)}
+.lbl{position:absolute;top:16px;left:18px;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:rgba(18,20,24,.42);z-index:1}
+.pc[data-p=art] .vis.dark .lbl{color:rgba(255,255,255,.6)}
+.cw{position:relative;height:86%;max-width:92%;display:flex;justify-content:center}
+.pc[data-p=art] .cw{height:76%}
+.pc[data-p=tee] .cw{height:76%}   /* a little shorter, so the T-shirt lines up with the wider sweatshirt */
+.cw canvas{display:block;height:100%;width:auto;max-width:100%;object-fit:contain}
+.cw canvas.old{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.pc:not([data-p=art]) .cw canvas{filter:drop-shadow(0 18px 22px rgba(20,24,32,.13)) drop-shadow(0 3px 5px rgba(20,24,32,.08))}
+.sw{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;padding:4px}
+.sw button{width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.16);transition:transform .25s var(--ease),box-shadow .25s;position:relative}
+.sw button:hover{transform:scale(1.12)}
+.sw button[aria-checked=true]{box-shadow:inset 0 0 0 1px rgba(0,0,0,.16),0 0 0 3px #fff,0 0 0 5px var(--ink)}
+.sw{min-height:66px;align-items:center}
+.sw .var{width:46px;height:46px;border-radius:50%;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.sw .var img{display:block;width:100%;height:100%;object-fit:contain;padding:5px}
+.sw .var[aria-checked=true],.sw .gnd[aria-checked=true]{box-shadow:inset 0 0 0 1px rgba(0,0,0,.16),0 0 0 3px #fff,0 0 0 5px var(--ink)}
+.sw .var:hover{transform:scale(1.08)}
+.sw .gnd{width:46px;height:46px}
+.sw .sep{width:1px;height:28px;background:rgba(18,20,24,.14);margin:0 4px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:50;max-width:calc(100% - 32px)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.get.alt{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(18,20,24,.16);font-size:15px;height:48px;max-width:280px}
+.get.alt:hover{background:#f6f7f9;transform:translateY(-2px)}
+.dlw{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:2px}
+.get{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:54px;width:100%;max-width:340px;border-radius:999px;background:var(--blue);color:#fff;
+  font-weight:600;font-size:16px;text-decoration:none;box-shadow:0 10px 24px rgba(0,178,255,.3);transition:background .2s,transform .25s var(--ease)}
+.get:hover{background:var(--blue-d);transform:translateY(-2px)}
+.get svg{width:20px;height:20px}
+.get[aria-disabled=true]{background:#e9ebee;color:#8b919b;box-shadow:none;cursor:not-allowed;transform:none}
+.fmts{display:flex;gap:14px;font-size:13px}
+.fmts a{color:var(--mute);font-weight:600;text-decoration:none}
+.fmts a:hover{color:var(--ink)}
+.note{margin:0;font-size:12.5px;color:var(--soft);text-align:center;max-width:40ch}
+/* how many more products there are */
+.more2{display:flex;flex-direction:column;align-items:center;gap:6px;margin:34px auto 8px;text-align:center;color:var(--mute)}
+.more2 .icons{display:flex;gap:18px;color:#b4b9c1;margin-bottom:8px}
+.more2 .icons svg{width:30px;height:30px}
+.more2 b{font:800 24px/1 BC,'Arial Narrow',sans-serif;text-transform:uppercase;color:var(--ink);letter-spacing:.01em}
+.more2 small{font-size:13px;color:var(--mute)}
+
+/* flying elements during transitions */
+.fly{position:fixed;z-index:60;pointer-events:none;margin:0;object-fit:contain;transform-origin:0 0}
+
+/* ================= phones and small tablets ================= */
+@media (max-width:900px) and (min-width:761px){
+  #teams{grid-template-columns:1fr;gap:16px;max-width:600px;margin:0 auto}
+  .team{flex-direction:row;min-height:170px}
+  .team .panel{height:auto;width:190px;flex:none}
+  .team .panel::after{left:auto;top:0;width:20px;height:auto;background:linear-gradient(90deg,var(--s) 0 6px,#fff 6px 11px,var(--s) 11px 20px)}
+  .team .badge{width:124px;height:124px;margin-right:18px}
+  .team .txt{justify-content:center;padding:22px 30px}
+  .team .go{opacity:1;transform:none;top:calc(50% - 21px);bottom:auto}
+}
+@media (min-width:761px) and (max-width:1100px) and (orientation:portrait){
+  .cards{grid-template-columns:1fr;max-width:560px;gap:34px}
+  .vis{height:min(560px,calc(100vw - 120px))}
+}
+@media (max-width:760px){
+  #s1{padding-left:18px;padding-right:18px}
+  
+  .s1in{padding:58px 0 8px}
+  #s1 h1{font-size:clamp(34px,10vw,46px);margin-bottom:24px}
+  #teams{grid-template-columns:1fr;gap:12px;max-width:460px;margin:0 auto}
+  .team{flex-direction:row;border-radius:22px;min-height:124px}
+  .team .panel{height:auto;width:124px;flex:none}
+  .team .panel::after{left:auto;top:0;width:14px;height:auto;background:linear-gradient(90deg,var(--s) 0 4px,#fff 4px 8px,var(--s) 8px 14px)}
+  .team .badge{width:80px;height:80px;margin-right:12px;box-shadow:0 0 0 4px var(--s),0 8px 18px rgba(0,0,0,.25)}
+  .team .txt{padding:18px 18px;justify-content:center;gap:4px}
+  .team .nm{font-size:34px}
+  .team .ms{font-size:11.5px}
+  .dots{margin-top:8px;gap:6px}.dots i{width:14px;height:14px}
+  .team .go{opacity:1;transform:none;width:30px;height:30px;right:16px;bottom:auto;top:calc(50% - 15px);background:none;color:var(--soft)}
+
+  .s2bar{padding:12px 16px 12px}
+  .s2bar{padding:10px 16px 10px}
+  .tb{flex-wrap:wrap;gap:10px}
+  .tb .sep{display:none}
+  .home{height:40px;font-size:14px;padding:0 14px 0 9px}
+  #sbadge{order:2;margin-left:auto;width:40px;height:40px;box-shadow:0 0 0 2.5px var(--s),0 4px 10px rgba(0,0,0,.14)}
+  #sports{order:3;flex-basis:100%;margin:0 -16px;padding:2px 16px}
+  .pill{height:36px;padding:0 12px;font-size:13.5px}
+  .team .sample{display:none}
+  .team .tag{display:block;font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);margin-bottom:2px}
+  #sports{gap:6px}
+  #grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:8px 16px 48px}
+  .tile{border-radius:16px}
+
+  #s3{padding:0 16px max(18px,env(safe-area-inset-bottom))}
+  .s3top{height:64px}
+  .try{font-size:13px}.try span{display:none}
+  .cards{grid-template-columns:1fr;gap:30px}
+  .vis{height:calc(100vw - 32px);border-radius:22px}
+  .more2{margin-top:30px}
+  .more2 .icons{gap:13px}.more2 .icons svg{width:26px;height:26px}
+  .more{padding:16px}
+  .more b{font-size:20px}.more span{font-size:12.5px}.more small{display:none}
+  #s1 .note1{margin-top:22px;font-size:13px}#s1 .note1 b{font-size:14px}
+}
+@media (min-width:901px) and (max-height:860px){ .s1in{padding:24px 0} #s1 h1{font-size:clamp(40px,5vw,64px);margin-bottom:32px} #s1 .note1{margin-top:26px} .team .panel{height:196px} .team .badge{width:132px;height:132px} .team .txt{padding:18px 24px 22px} .team .nm{font-size:40px} .dots{margin-top:10px} }
+@media (min-width:901px) and (max-height:640px){ .team .panel{height:160px} .team .badge{width:108px;height:108px} }
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<section id="s1" class="screen" aria-labelledby="h1">
+  <div class="s1in">
+    <h1 id="h1" class="display">Take Bruce for a Test Drive.</h1>
+    <div id="teams"></div>
+    <p class="note1"><b>Just a sample.</b>The full version of Bruce includes every high school in America and lets you create your own teams.</p>
+  </div>
+</section>
+
+<section id="s2" class="screen" hidden aria-label="Designs">
+  <div class="s2bar"><div class="tb">
+    <button id="change" class="home" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Sample Teams</button>
+    <span class="sep"></span>
+    <button class="badge" id="sbadge" type="button"><img id="slogo" src="" alt=""></button>
+    <div id="sports" role="radiogroup" aria-label="Sport"></div>
+  </div></div>
+  <div id="grid"></div>
+</section>
+
+<section id="s3" class="screen" hidden aria-label="Design on products">
+  <div class="s3top">
+    <button id="back" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back to Designs</button>
+    <div class="try"><span id="prompt"></span><a id="cta" href="#" target="_blank" rel="noopener"></a></div>
+  </div>
+  <div class="cards" id="cards"></div>
+  <div class="more2" id="more2"></div>
+</section>
+
+<script src="data/catalog.js"></script>
+<script src="data/downloads.js"></script>
+<script src="colorways.js"></script>
+<script>
+{
+const C = window.BRUCE_CATALOG, D = window.BRUCE_DOWNLOADS;
+// All Sports mixes the sports (basketball, football, baseball, basketball, …); each sport's own view keeps its order.
+{ const by = {}; C.templates.forEach(t => (by[t.sport] = by[t.sport] || []).push(t));
+  const lists = Object.values(by), mixed = [];
+  for (let i = 0; lists.some(l => i < l.length); i++) lists.forEach(l => { if (l[i]) mixed.push(l[i]); });
+  C.templates = mixed; }
+const $ = s => document.querySelector(s);
+const h = (tag, attrs = {}, kids = []) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'text') e.textContent = v; else if (v !== false && v != null) e.setAttribute(k, v); } kids.forEach(c => e.append(c)); return e; };
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const file = (pattern, key) => pattern.replace('{key}', key);
+const school = id => C.schools.find(s => s.id === id);
+const product = id => C.products.find(p => p.id === id);
+const template = id => C.templates.find(t => t.id === id);
+const sportName = id => (C.sports.find(s => s.id === id) || {}).name || '';
+const S1 = $('#s1'), S2 = $('#s2'), S3 = $('#s3');
+const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6l6 6-6 6"/></svg>';
+
+const state = { screen: 1, school: null, sport: 'all', design: null, art: 0, bg: 'white', color: Object.fromEntries(C.products.map(p => [p.id, p.defaultColor])) };
+const visibleFor = sid => C.templates.filter(t => t.art[sid] && (state.sport === 'all' || t.sport === state.sport));
+const visible = () => C.templates.filter(t => t.art[state.school] && (state.sport === 'all' || t.sport === state.sport));
+const anim = (el, frames, opts) => calm() || !el.animate ? null : el.animate(frames, { easing: 'cubic-bezier(.2,.75,.15,1)', fill: 'backwards', ...opts });
+const paint = s => { document.documentElement.style.setProperty('--p', s.colors[0].hex); document.documentElement.style.setProperty('--s', s.colors[1].hex); };
+
+$('#cta').href = C.cta.url; $('#cta').textContent = C.cta.label; $('#prompt').textContent = C.cta.prompt;
+
+/* ---------- screen 1: team cards ---------- */
+const teamCards = new Map();
+C.schools.forEach(s => {
+  const b = h('button', { class: 'team', type: 'button', 'aria-label': `Sample school: ${s.name} ${s.mascot}` }, [
+    h('span', { class: 'panel' }, [h('span', { class: 'sample', text: 'Sample school' }), h('span', { class: 'badge' }, [h('img', { src: s.logo, alt: '' })])]),
+    h('span', { class: 'txt' }, [h('span', { class: 'tag', text: 'Sample school' }), h('span', { class: 'nm display', text: s.name }), h('span', { class: 'ms', text: s.mascot }),
+      h('span', { class: 'dots', title: s.colors.map(c => c.name).join(' · ') }, s.colors.map(c => { const i = h('i'); i.style.background = c.hex; return i; }))]),
+    h('span', { class: 'go' })
+  ]);
+  b.style.setProperty('--p', s.colors[0].hex); b.style.setProperty('--s', s.colors[1].hex);
+  b.querySelector('.go').innerHTML = ARROW;
+  b.onclick = () => chooseTeam(s.id);
+  teamCards.set(s.id, b); $('#teams').append(b);
+});
+
+/* ---------- screen 2: sports and gallery ---------- */
+const pills = C.sports.map(sp => { const b = h('button', { class: 'pill', type: 'button', role: 'radio', text: sp.name }); b.onclick = () => setSport(sp.id); $('#sports').append(b); return [sp.id, b]; });
+const syncPills = () => pills.forEach(([id, b]) => b.setAttribute('aria-checked', id === state.sport));
+const grid = $('#grid'), tiles = new Map();
+function tile(t) {
+  const b = h('button', { class: 'tile', type: 'button', 'data-id': t.id });
+  b.onclick = () => openDesign(t.id);
+  b.onpointerenter = b.onfocus = () => { const a = t.art[state.school]; loadImg(a.variants[0].lg).catch(() => {}); a.variants.forEach(v => loadImg(v.sm).catch(() => {})); };   // ready before it opens
+  return b;
+}
+function renderGallery(animate) {
+  const s = school(state.school), list = visible();
+  const before = new Map(); if (animate && !calm()) for (const [id, b] of tiles) if (b.isConnected) before.set(id, b.getBoundingClientRect());
+  const keep = new Set(list.map(t => t.id));
+  for (const [id, b] of tiles) if (!keep.has(id)) b.remove();
+  list.forEach((t, i) => {
+    let b = tiles.get(t.id); if (!b) { b = tile(t); tiles.set(t.id, b); }
+    const key = t.art[s.id].variants[0].sm, img = b.querySelector('img');   // the gallery shows each design in its main colours
+    if (!img || img.dataset.key !== key) b.replaceChildren(h('img', { src: key, alt: '', loading: i < 12 ? 'eager' : 'lazy', decoding: 'async', width: 480, height: 480, 'data-key': key }));
+    b.setAttribute('aria-label', `${s.name} ${s.mascot} ${sportName(t.sport).toLowerCase()} design`);
+    if (grid.children[i] !== b) grid.insertBefore(b, grid.children[i] || null);
+  });
+  renderMore(list); grid.append(more);
+  if (!animate) return;
+  list.forEach((t, i) => {   // tiles that stay glide to their new place; new ones rise in
+    const b = tiles.get(t.id), r0 = before.get(t.id), r1 = b.getBoundingClientRect();
+    if (r0) { const dx = r0.left - r1.left, dy = r0.top - r1.top; if (dx || dy) anim(b, [{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 480 }); }
+    else if (r1.top < innerHeight) anim(b, [{ opacity: 0, transform: 'translateY(16px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: Math.min(i, 16) * 28 });
+  });
+}
+// the last card: designs from outside the current view, fanned and fading, to suggest how much more there is
+const more = h('a', { class: 'more', href: C.cta.url, target: '_blank', rel: 'noopener' });
+more.innerHTML = '<span class="fan"><img alt=""><img alt=""><img alt=""></span><b>Hundreds of designs.</b><span>80+ sports and activities.</span><small>You’re exploring a small sample of what’s available in Bruce.</small>';
+more.setAttribute('aria-label', 'Hundreds of designs, 80+ sports and activities in Bruce. You’re exploring a small sample.');
+function renderMore(list) {
+  const shown = new Set(list.map(t => t.id)), s = state.school;
+  const pool = C.templates.filter(t => t.art[s] && !shown.has(t.id));
+  const pickFrom = pool.length >= 3 ? pool : C.templates.filter(t => t.art[s]);
+  const step = Math.max(1, Math.floor(pickFrom.length / 3));
+  more.querySelectorAll('.fan img').forEach((img, i) => { const t = pickFrom[(i * step + 1) % pickFrom.length]; img.src = t.art[s].variants[0].sm; });
+}
+function setSport(id) {
+  if (id === state.sport) return;
+  state.sport = id; syncPills();
+  if (scrollY > 0) scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
+  renderGallery(true); writeURL();
+}
+function renderS2() {
+  const s = school(state.school); paint(s);
+  $('#slogo').src = s.logo; $('#sbadge').setAttribute('aria-label', `${s.name} ${s.mascot}: back to sample teams`); $('#sbadge').title = 'Sample teams';
+  syncPills(); renderGallery(false);
+}
+new IntersectionObserver(([e]) => $('.s2bar').classList.toggle('stuck', !e.isIntersecting), { threshold: 0 }).observe(Object.assign(document.body.insertBefore(h('i'), S2), { style: 'display:block;height:1px' }));
+
+/* ---------- product mockups: any design on any garment colour, from reusable blank garment layers ---------- */
+const imgCache = new Map();
+const loadImg = src => { if (!imgCache.has(src)) imgCache.set(src, new Promise((ok, no) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = no; i.src = src; })); return imgCache.get(src); };
+const layerCache = {};
+function garmentLayers(p, shade, light) {   // the shadow and highlight pixels, read once per product
+  if (layerCache[p.id]) return layerCache[p.id];
+  const [W, H] = p.size, read = img => { const c = h('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, W, H); return x.getImageData(0, 0, W, H).data; };
+  return (layerCache[p.id] = { s: read(shade), h: read(light) });
+}
+async function mockup(pid, hex, art) {   // art: the transparent design in the colourway chosen, or null for a blank garment
+  const p = product(pid), [W, H] = p.size;
+  const [shade, light] = await Promise.all([loadImg(p.shade), loadImg(p.light)]);
+  const cv = h('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  // As in the supplied Photoshop template: garment colour, shadows in Linear Burn, highlights in Screen, cut to the garment.
+  const L = garmentLayers(p, shade, light), out = g.createImageData(W, H), o = out.data;
+  const [cr, cg, cb] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  for (let i = 0; i < o.length; i += 4) {
+    const s = L.s[i], hl = L.h[i];
+    o[i]     = 255 - ((255 - Math.max(0, cr + s - 255)) * (255 - hl) + 127) / 255;
+    o[i + 1] = 255 - ((255 - Math.max(0, cg + s - 255)) * (255 - hl) + 127) / 255;
+    o[i + 2] = 255 - ((255 - Math.max(0, cb + s - 255)) * (255 - hl) + 127) / 255;
+    o[i + 3] = L.s[i + 3];
+  }
+  g.putImageData(out, 0, 0);
+  if (!art) return cv;
+  // the print, with the fabric's folds carried through the ink. The supplied artwork sits about 4.5% smaller in its
+  // square than the artwork the approved print sizes were set with, so its square is scaled up to keep that size.
+  const F = C.printScale || 1, p0 = p.print, pr = { x: p0.x - p0.w * (F - 1) / 2, y: p0.y - p0.w * (F - 1) / 2, w: p0.w * F };
+  const ink = h('canvas'); ink.width = W; ink.height = H;
+  const a = ink.getContext('2d'); a.imageSmoothingQuality = 'high';
+  a.drawImage(art, pr.x, pr.y, pr.w, pr.w);
+  a.globalCompositeOperation = 'multiply'; a.drawImage(shade, 0, 0, W, H);
+  a.globalCompositeOperation = 'destination-in'; a.drawImage(art, pr.x, pr.y, pr.w, pr.w);
+  g.globalAlpha = .97; g.drawImage(ink, 0, 0); g.globalAlpha = 1;
+  return cv;
+}
+
+/* ---------- screen 3: the artwork, then the same artwork on a T-shirt and a sweatshirt ---------- */
+const LABELS = { art: 'Production Ready Artwork', tee: 'T-shirt', sweatshirt: 'Sweatshirt' };
+function makeCard(id) {
+  const cv = h('canvas', { role: 'img' }), cw = h('div', { class: 'cw' }, [cv]), vis = h('div', { class: 'vis' }, [h('span', { class: 'lbl', text: LABELS[id] }), cw]);
+  const sw = h('div', { class: 'sw', role: 'radiogroup', 'aria-label': id === 'art' ? 'Artwork colors' : `${LABELS[id]} color` });
+  const fig = h('figure', { class: 'pc', 'data-p': id }, [vis, sw]);
+  $('#cards').append(fig);
+  return { fig, vis, cw, cv, sw, seq: 0 };
+}
+const artCard = makeCard('art');
+artCard.fig.append(h('div', { class: 'dlw', id: 'dl' }));
+const garments = new Map(C.products.map(p => [p.id, makeCard(p.id)]));
+// each garment card downloads exactly what it shows: the garment and its print, as a transparent PNG
+const IMGICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>';
+for (const [pid, G] of garments) {
+  const b = h('button', { class: 'get alt', type: 'button' }); b.innerHTML = IMGICON + 'Download Image';
+  b.onclick = () => {
+    if (!G.cv.dataset.drawn) return;
+    saveFile(`${state.school}-${state.design}-${pid}-${state.color[pid]}.png`, () => new Promise((ok, no) => G.cv.toBlob(b => b ? ok(b) : no(), 'image/png')));
+  };
+  G.fig.append(h('div', { class: 'dlw' }, [b]));
+}
+
+// a new picture replaces the old one in place: same canvas, same size, the old one fading out on top
+function paintCanvas(G, src, fade) {
+  const cv = G.cv, had = cv.width > 1 && cv.dataset.drawn;
+  let old = null;
+  if (fade && had && !calm()) { old = h('canvas', { class: 'old', width: cv.width, height: cv.height }); old.getContext('2d').drawImage(cv, 0, 0); G.cw.append(old); }
+  if (cv.width !== src.width || cv.height !== src.height) { cv.width = src.width; cv.height = src.height; }
+  const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(src, 0, 0); cv.dataset.drawn = 1;
+  if (old) old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease', fill: 'forwards' }).finished.then(() => old.remove(), () => old.remove());
+}
+/* Downloads. Inside Claude the page runs in a sandbox that blocks ordinary downloads, so files go through
+   Claude's downloads capability (the viewer confirms the save); opened on its own, the page downloads as usual. */
+let downloadsP, downloadsNs;
+const getDownloads = () => {
+  if (!downloadsP && window.claude?.use) { downloadsP = Promise.resolve(window.claude.use('downloads')).catch(() => null); downloadsP.then(d => { downloadsNs = d; }); }
+  return downloadsP || Promise.resolve(null);
+};
+setTimeout(getDownloads, 0);
+async function saveFile(filename, getBlob) {
+  let blob;
+  try { blob = await getBlob(); } catch (e) { toast('That file could not be loaded.'); return; }
+  const d = downloadsNs !== undefined ? downloadsNs : await Promise.race([getDownloads(), new Promise(r => setTimeout(() => r(null), 8000))]);
+  if (d) {
+    try { await d.save({ filename, data: blob }); }
+    catch (e) {
+      const c = e && e.code;
+      if (c === 'declined') return;
+      toast(c === 'rate_limited' ? 'A save is already waiting for you. Try again in a moment.' : c === 'host_unavailable' ? 'This app can’t save files. Open the page in a browser to download.' : 'The download didn’t go through. Please try again.');
+    }
+    return;
+  }
+  const a = h('a', { href: URL.createObjectURL(blob), download: filename });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function toast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) { t = h('div', { id: 'toast', role: 'status' }); document.body.append(t); }
+  t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 4200);
+}
+const swatch = (attrs, onpick) => { const b = h('button', { type: 'button', role: 'radio', ...attrs }); b.onclick = onpick; return b; };
+// the garment colours offered for a school: the fixed ones, plus its team colours unless they repeat one already offered
+function colorsFor(s) {
+  const out = [];
+  for (const c of C.garmentColors) {
+    const hex = c.hex || (s.colors[c.team] || {}).hex; if (!hex) continue;
+    if (out.some(o => Colorways.distance(o.hex, hex) < 30)) continue;
+    out.push({ id: c.id, hex, name: c.hex ? c.name : s.colors[c.team].name });
+  }
+  return out;
+}
+function garmentColor(pid, offered) {
+  let cid = state.color[pid];
+  if (!offered.some(c => c.id === cid)) cid = product(pid).defaultColor;
+  if (!offered.some(c => c.id === cid)) cid = offered[0].id;
+  return offered.find(c => c.id === cid);
+}
+
+// card 1: the artwork by itself on a colour chosen like the garments' (same circles, same order), in the supplied
+// colourway that reads on that colour: the main design on white, an alternative where the main one would get lost
+const colourwayName = i => (i === 0 ? 'Main colors' : `Colorway ${i + 1}`);
+async function drawArt(fade) {
+  const t = template(state.design), s = school(state.school), G = artCard, n = ++G.seq, vars = t.art[s.id].variants;
+  const offered = colorsFor(s), col = offered.find(c => c.id === state.bg) || offered[0];
+  G.sw.replaceChildren(...offered.map(c => {
+    const b = swatch({ 'aria-checked': c.id === col.id, 'aria-label': c.name, title: c.name }, () => { if (c.id === col.id) return; state.bg = c.id; writeURL(); drawArt(true); });
+    b.style.background = c.hex; return b;
+  }));
+  const vi = state.art = Colorways.pick(vars, col.hex), v = vars[vi], ground = col.id === 'white' ? '#ECEEF0' : col.hex;
+  const art = await loadImg(v.lg);
+  const out = h('canvas'); out.width = out.height = art.naturalWidth;
+  out.getContext('2d').drawImage(art, 0, 0);
+  if (n !== G.seq) return;
+  G.vis.style.setProperty('--ground', ground);
+  G.vis.classList.toggle('dark', Colorways.contrast('#FFFFFF', ground) > 3);
+  paintCanvas(G, out, fade);
+  G.cv.setAttribute('aria-label', `${s.name} ${s.mascot} artwork, ${colourwayName(vi).toLowerCase()}`);
+  renderDownload(t, s, vi);
+}
+// cards 2 and 3: the artwork on a garment, in whichever supplied colourway reads on that garment colour
+async function drawGarment(pid, fade) {
+  const t = template(state.design), s = school(state.school), vars = t.art[s.id].variants, offered = colorsFor(s), col = garmentColor(pid, offered);
+  const G = garments.get(pid), n = ++G.seq, p = product(pid);
+  G.sw.replaceChildren(...offered.map(c => {
+    const b = swatch({ 'aria-checked': c.id === col.id, 'aria-label': c.name, title: c.name }, () => { if (c.id === col.id) return; state.color[pid] = c.id; writeURL(); drawGarment(pid, true); });
+    b.style.background = c.hex; return b;
+  }));
+  const vi = Colorways.pick(vars, col.hex);
+  const out = await mockup(pid, col.hex, await loadImg(vars[vi].sm));
+  if (n !== G.seq) return;   // a newer colour was picked meanwhile
+  paintCanvas(G, out, fade);
+  G.colourway = vi;
+  G.cv.setAttribute('aria-label', `${s.name} ${s.mascot} design on a ${col.name.toLowerCase()} ${p.name.toLowerCase()}`);
+}
+// all three cards are fully drawn before any of them is shown
+let viewSeq = 0;
+async function renderS3() {
+  const n = ++viewSeq, box = $('#cards');
+  box.style.transition = 'none'; box.classList.remove('ready'); void box.offsetWidth; box.style.transition = '';   // hide at once: never show the previous design
+  paint(school(state.school));
+  await Promise.all([drawArt(false), ...C.products.map(p => drawGarment(p.id, false))].map(x => x.catch(() => {})));
+  if (n !== viewSeq || state.screen !== 3) return;
+  box.classList.add('ready');
+  [artCard, ...garments.values()].forEach((G, i) => anim(G.fig, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: i * 80 }));
+}
+
+/* downloads: only genuine vector files listed in data/downloads.js are offered. Each design's entry is its main
+   colours; a supplied alternative colourway's vector goes under `colorways`, by its number (2, 3, …) */
+function renderDownload(t, s, vi) {
+  const entry = (D.files || {})[`${t.id}/${s.id}`] || {};
+  const f = vi === 0 ? entry : ((entry.colorways || {})[vi + 1] || {});
+  const fmts = ['pdf', 'svg', 'eps', 'ai'].filter(k => f[k]);
+  const icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>';
+  const name = k => `${s.id}-${t.id}${vi === 0 ? '' : '-colorway-' + (vi + 1)}.${k}`, dl = $('#dl');
+  if (fmts.length) {
+    const a = h('a', { class: 'get', href: D.base + f[fmts[0]], download: name(fmts[0]) }); a.innerHTML = icon + 'Download Artwork';
+    a.onclick = e => { e.preventDefault(); saveFile(name(fmts[0]), () => fetch(D.base + f[fmts[0]]).then(r => { if (!r.ok) throw r; return r.blob(); })); };
+    dl.replaceChildren(a, fmts.length > 1 ? h('div', { class: 'fmts' }, fmts.map(k => { const x = h('a', { href: D.base + f[k], download: name(k), text: k.toUpperCase() }); x.onclick = e => { e.preventDefault(); saveFile(name(k), () => fetch(D.base + f[k]).then(r => r.blob())); }; return x; })) : '');
+  } else {
+    // No vector file for this colorway yet (add it in data/downloads.js under colorways): the button shows but can't be used.
+    const b = h('button', { class: 'get', type: 'button', 'aria-disabled': 'true' }); b.innerHTML = icon + 'Download Artwork';
+    dl.replaceChildren(b);
+  }
+}
+
+// below the cards: many more products than these two, with a few product types drawn as simple line icons
+{
+  const I = d => `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const icons = [
+    I('<path d="M5 20c0-7 4.5-11 11-11s11 4 11 11"/><path d="M3 20h17c4 0 8 1 9 3H5c-1.5 0-2-1-2-3z"/><path d="M16 9V7"/>'),                         // cap
+    I('<path d="M11 5l-6 3-2 15h4l2-9v14h14V14l2 9h4l-2-15-6-3c-1 2-3 3-5 3s-4-1-5-3z"/>'),                                                      // long sleeve
+    I('<path d="M9 7h14l-2 21H11z"/><path d="M8 4h16v3H8z"/><path d="M10 14h12"/>'),                                                               // tumbler
+    I('<path d="M6 11h20l-2 17H8z"/><path d="M11 11V8a5 5 0 0 1 10 0v3"/>'),                                                                       // tote
+    I('<path d="M8 8l-4 5 3 3 3-2v14h12V14l3 2 3-3-4-5-5-3h-6z"/><path d="M16 5v9"/><path d="M14 9h4"/>'),                                         // quarter zip
+    I('<path d="M7 18a9 9 0 0 1 18 0"/><path d="M5 18h22v5H5z"/><circle cx="16" cy="6" r="2"/>')                                                    // beanie
+  ];
+  $('#more2').innerHTML = `<div class="icons" aria-hidden="true">${icons.join('')}</div><b>Apparel, headwear, drinkware, bags and more.</b><small>You’re previewing two of the many products available in Bruce.</small>`;
+}
+
+/* ---------- moving between screens ---------- */
+function show(n) {
+  S1.hidden = n !== 1; S3.hidden = n !== 3; S2.hidden = n === 1;
+  document.documentElement.style.overflow = n === 2 ? '' : 'hidden';
+  state.screen = n;
+}
+function fly(fromEl, toRect, src, opts = {}) {   // a copy of an image glides from one place to another
+  const r0 = fromEl.getBoundingClientRect();
+  const el = h('img', { class: 'fly', src, alt: '' });
+  Object.assign(el.style, { left: toRect.left + 'px', top: toRect.top + 'px', width: toRect.width + 'px', height: toRect.height + 'px' });
+  document.body.append(el);
+  const a = el.animate([{ transform: `translate(${r0.left - toRect.left}px,${r0.top - toRect.top}px) scale(${r0.width / toRect.width},${r0.height / toRect.height})` }, { transform: 'none' }],
+    { duration: opts.duration || 640, easing: 'cubic-bezier(.55,0,.15,1)' });
+  return { el, done: a.finished.catch(() => {}) };
+}
+
+function chooseTeam(id) {
+  const from = state.screen, sameTeam = state.school === id;
+  if (!visibleFor(id).length) state.sport = 'all';
+  state.school = id; if (!sameTeam) state.design = null;
+  push(2);
+  enter2(from, sameTeam);
+}
+function enter2(from, keepScroll) {
+  renderS2();
+  if (from === 1) {
+    const card = teamCards.get(state.school);
+    show(2); S1.hidden = false; S1.style.zIndex = 25;   // screen 1 stays on top while it fades away
+    if (!keepScroll) scrollTo(0, 0);
+    if (calm()) { S1.hidden = true; S1.style.zIndex = ''; return; }
+    const badge = $('#sbadge'), to = badge.getBoundingClientRect();
+    badge.style.opacity = 0;
+    const f = fly(card.querySelector('.badge'), to, school(state.school).logo, { duration: 720 });
+    f.el.style.borderRadius = '50%'; f.el.style.background = '#fff'; f.el.style.padding = (to.width * .13) + 'px';
+    f.el.style.boxShadow = `0 0 0 3px ${school(state.school).colors[1].hex},0 10px 24px rgba(0,0,0,.2)`;
+    teamCards.forEach((c, k) => anim(c, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: k === state.school ? 'scale(1.04)' : 'scale(.96) translateY(10px)' }], { duration: 380, fill: 'forwards' }));
+    anim(S1.querySelector('.s1in > h1'), [{ opacity: 1 }, { opacity: 0, transform: 'translateY(-10px)' }], { duration: 300, fill: 'forwards' });
+    anim(S1.querySelector('.note1'), [{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' });
+    const bg = anim(S1, [{ opacity: 1 }, { opacity: 0 }], { duration: 460, delay: 220, fill: 'forwards' });
+    [$('#change'), $('#sports')].forEach((el, i) => anim(el, [{ opacity: 0, transform: 'translateX(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: 420 + i * 80 }));
+    [...grid.children].forEach((b, i) => { if (b.getBoundingClientRect().top < innerHeight) anim(b, [{ opacity: 0, transform: 'translateY(22px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 620, delay: 240 + Math.min(i, 16) * 34 }); });
+    f.done.then(() => { badge.style.opacity = ''; f.el.remove(); });
+    (bg ? bg.finished : Promise.resolve()).catch(() => {}).then(() => {
+      if (state.screen !== 2) return;
+      S1.hidden = true; S1.style.zIndex = '';
+      S1.getAnimations({ subtree: true }).forEach(a => a.cancel());
+    });
+  } else if (from === 3) {
+    leave3();
+  } else show(2);
+}
+function enter1(from) {
+  state.design = null;
+  const fromS2 = from === 2;
+  show(1);
+  if (fromS2) S2.hidden = false;   // the gallery stays underneath while screen 1 fades in over it
+  S1.getAnimations({ subtree: true }).forEach(a => a.cancel());
+  anim(S1, [{ opacity: 0 }, { opacity: 1 }], { duration: 380 });
+  anim(S1.querySelector('h1'), [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: 80 });
+  anim(S1.querySelector('.note1'), [{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 520 });
+  [...teamCards.values()].forEach((c, i) => anim(c, [{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: 200 + i * 90 }));
+  setTimeout(() => { if (state.screen === 1) S2.hidden = true; }, calm() ? 0 : 400);
+  const c = teamCards.get(state.school); if (c && fromS2) c.focus({ preventScroll: true });
+}
+
+let lastTile = null;
+function openDesign(id) {
+  state.design = id; lastTile = id; state.art = 0;
+  push(3);
+  enter3();
+}
+function enter3(focus = true) {
+  show(3); S2.hidden = false; S3.scrollTop = 0;
+  renderS3();
+  if (focus) setTimeout(() => $('#back').focus({ preventScroll: true }), 40);
+  anim(S3, [{ opacity: 0 }, { opacity: 1 }], { duration: 320 });
+  anim($('.s3top'), [{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: 150 });
+}
+function leave3() {
+  const done = () => { if (state.screen === 2) { S3.hidden = true; S3.getAnimations().forEach(a => a.cancel()); } };
+  show(2); S3.hidden = false;
+  const b = tiles.get(lastTile);
+  if (b && b.isConnected) {   // back where the visitor was, with the design they looked at marked
+    const r = b.getBoundingClientRect(); if (r.top < 150 || r.bottom > innerHeight) b.scrollIntoView({ block: 'center' });
+    b.focus({ preventScroll: true }); b.classList.add('recent'); setTimeout(() => b.classList.remove('recent'), 1600);
+  }
+  const a = anim(S3, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' });
+  a ? a.finished.then(done, done) : done();
+}
+
+$('#sbadge').onclick = () => $('#change').click();
+// The on-page back buttons move directly, never through history.back(): inside an embedded viewer the page's history
+// can belong to the surrounding app, where going back does nothing or leaves the page. The browser's own Back
+// button still steps back through the screens.
+$('#change').onclick = () => { if (state.screen === 1) return; push(1); enter1(state.screen); };
+$('#back').onclick = () => { if (state.screen !== 3) return; push(2); enter2(3); };
+addEventListener('keydown', e => { if (e.key === 'Escape' && state.screen === 3) $('#back').click(); });
+
+/* ---------- links: ?school=&sport=&design=&bg=&tee=&sweatshirt= ----------
+   school → that school's designs · sport → filtered (also works alone: the visitor picks a school, then lands there)
+   design → that design on products · bg → the colour the artwork is shown on (a garment colour id) · tee / sweatshirt → a garment colour id */
+function urlFor(n) {
+  const q = new URLSearchParams();
+  if (n >= 2) q.set('school', state.school);
+  if (state.sport !== 'all') q.set('sport', state.sport);
+  if (n === 3) {
+    q.set('design', state.design);
+    if (state.bg !== 'white') q.set('bg', state.bg);   // the colour the artwork is shown on
+    for (const p of C.products) if (state.color[p.id] !== p.defaultColor) q.set(p.id, state.color[p.id]);
+  }
+  const s = q.toString(); return (s ? '?' + s : location.pathname) + location.hash;
+}
+function writeURL() { try { history.replaceState(history.state, '', urlFor(state.screen)); } catch (e) { } }
+function push(n) { try { history.pushState({ ql: n }, '', urlFor(n)); } catch (e) { } }   // history can be unavailable in an embedded viewer: screens still work
+function readURL() {   // returns the screen the address asks for
+  const q = new URLSearchParams(location.search);
+  const sc = school(q.get('school')) ? q.get('school') : null;
+  if (C.sports.some(s => s.id === q.get('sport'))) state.sport = q.get('sport');
+  for (const p of C.products) { const v = q.get(p.id) || (p.id === 'sweatshirt' ? q.get('hoodie') : null); if (C.garmentColors.some(c => c.id === v)) state.color[p.id] = v; }   // older links said hoodie
+  if (C.garmentColors.some(c => c.id === q.get('bg'))) state.bg = q.get('bg');
+  if (!sc) return 1;
+  state.school = sc;
+  const t = template(q.get('design'));
+  if (t && t.art[sc]) { state.design = t.id; return 3; }
+  state.design = null; return 2;
+}
+addEventListener('popstate', () => {
+  const from = state.screen, prevSchool = state.school, prevSport = state.sport;
+  const n = readURL();
+  if (n === 1) { if (from !== 1) enter1(from); return; }
+  if (from === 1 || prevSchool !== state.school) { renderS2(); scrollTo(0, 0); }
+  else if (prevSport !== state.sport) { syncPills(); renderGallery(false); }
+  if (n === 2) { from === 2 ? null : enter2(from, true); }
+  else { lastTile = state.design; enter3(); }
+});
+
+/* ---------- start ---------- */
+const startAt = readURL();
+try {
+  if (startAt === 3) { history.replaceState({ ql: 2 }, '', urlFor(2)); history.pushState({ ql: 3 }, '', urlFor(3)); }
+  else history.replaceState({ ql: startAt }, '', location.href);
+} catch (e) { }
+if (startAt === 1) { show(1); enter1(0); }
+else { renderS2(); show(2); if (startAt === 3) { lastTile = state.design; enter3(false); } }
+// warm the garment layers so the first product view is instant
+const idle = window.requestIdleCallback || (f => setTimeout(f, 500));
+idle(() => C.products.forEach(p => { loadImg(p.shade); loadImg(p.light); }));
+}
+</script>
+</body>
+</html>
