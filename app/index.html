@@ -109,6 +109,12 @@ img{display:block;max-width:100%}
 .try{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--mute)}
 .try a{color:var(--ink);font-weight:600;text-decoration:none;border-bottom:1.5px solid var(--blue);padding-bottom:1px}
 .try a:hover{color:var(--blue-d)}
+.tb .try{margin-left:auto;flex:none;white-space:nowrap}
+@media (max-width:1279px){ .tb .try span{display:none} }   /* the gallery bar keeps just the link when space is short */
+@media (max-width:900px){ .tb{flex-wrap:wrap} #sports{order:3;flex-basis:100%} }
+#s1 .note1 .learn{display:block;margin-top:12px;color:var(--mute)}
+#s1 .note1 .cta{color:var(--mute);font-weight:600;text-decoration:none;border-bottom:1.5px solid var(--blue);white-space:nowrap}
+#s1 .note1 .cta:hover{color:var(--blue-d)}
 /* three equal cards: the artwork, then the T-shirt and sweatshirt it prints on */
 #s3{--cw:calc((min(100vw - 64px, 1240px) - 56px) / 3)}
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;width:min(100%,1240px);margin:0 auto;align-items:start;opacity:0;transition:opacity .45s ease}
@@ -195,7 +201,8 @@ img{display:block;max-width:100%}
   .tb{flex-wrap:wrap;gap:10px}
   .tb .sep{display:none}
   .home{height:40px;font-size:14px;padding:0 14px 0 9px}
-  #sbadge{order:2;margin-left:auto;width:40px;height:40px;box-shadow:0 0 0 2.5px var(--s),0 4px 10px rgba(0,0,0,.14)}
+  .tb .try{order:2;margin-left:auto}
+  #sbadge{order:2;margin-left:0;width:40px;height:40px;box-shadow:0 0 0 2.5px var(--s),0 4px 10px rgba(0,0,0,.14)}
   #sports{order:3;flex-basis:100%;margin:0 -16px;padding:2px 16px}
   .pill{height:36px;padding:0 12px;font-size:13.5px}
   .team .sample{display:none}
@@ -226,7 +233,7 @@ img{display:block;max-width:100%}
   <div class="s1in">
     <h1 id="h1" class="display">Take Bruce for a Test Drive.</h1>
     <div id="teams"></div>
-    <p class="note1"><b>Just a sample.</b>The full version of Bruce includes every high school in America and lets you create your own teams.</p>
+    <p class="note1"><b>Just a sample.</b>The full version of Bruce includes every high school in America and lets you create your own teams.<span class="learn">Learn more about Bruce. <a class="cta" href="#" target="_blank" rel="noopener"></a></span></p>
   </div>
 </section>
 
@@ -236,6 +243,7 @@ img{display:block;max-width:100%}
     <span class="sep"></span>
     <button class="badge" id="sbadge" type="button"><img id="slogo" src="" alt=""></button>
     <div id="sports" role="radiogroup" aria-label="Sport"></div>
+    <div class="try"><span class="prompt"></span><a class="cta" href="#" target="_blank" rel="noopener"></a></div>
   </div></div>
   <div id="grid"></div>
 </section>
@@ -243,7 +251,7 @@ img{display:block;max-width:100%}
 <section id="s3" class="screen" hidden aria-label="Design on products">
   <div class="s3top">
     <button id="back" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back to Designs</button>
-    <div class="try"><span id="prompt"></span><a id="cta" href="#" target="_blank" rel="noopener"></a></div>
+    <div class="try"><span class="prompt"></span><a class="cta" href="#" target="_blank" rel="noopener"></a></div>
   </div>
   <div class="cards" id="cards"></div>
   <div class="more2" id="more2"></div>
@@ -277,7 +285,8 @@ const visible = () => C.templates.filter(t => t.art[state.school] && (state.spor
 const anim = (el, frames, opts) => calm() || !el.animate ? null : el.animate(frames, { easing: 'cubic-bezier(.2,.75,.15,1)', fill: 'backwards', ...opts });
 const paint = s => { document.documentElement.style.setProperty('--p', s.colors[0].hex); document.documentElement.style.setProperty('--s', s.colors[1].hex); };
 
-$('#cta').href = C.cta.url; $('#cta').textContent = C.cta.label; $('#prompt').textContent = C.cta.prompt;
+document.querySelectorAll('.cta').forEach(a => { a.href = C.cta.url; a.textContent = C.cta.label; });
+document.querySelectorAll('.try .prompt').forEach(e => { e.textContent = C.cta.prompt; });
 
 /* ---------- screen 1: team cards ---------- */
 const teamCards = new Map();
